@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ne">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>सुजर्न शिल टोले विकास समिति - मिनी MIS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body{padding:20px;background:#f8f9fa}
+    .card{box-shadow:0 2px 6px rgba(0,0,0,0.06)}
+    .small-muted{font-size:0.85rem;color:#6c757d}
+    table td, table th{vertical-align:middle}
+    .nowrap{white-space:nowrap}
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="d-flex align-items-center mb-3">
+    <div>
+      <h2 class="mb-0">सुजर्न शिल टोले विकास समिति</h2>
+      <div class="small-muted">ठेगाना: इन्द्रनगर-07, सुर्खेत</div>
+    </div>
+    <div class="ms-auto">
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnCollect">मासिक संकलन (Collect Monthly)</button>
+        <button class="btn btn-outline-secondary" id="btnExport">Export CSV</button>
+        <button class="btn btn-outline-secondary" id="btnImportToggle">Import Members</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card p-3">
+        <div class="d-flex mb-2">
+          <strong class="me-auto">सदस्य सूची</strong>
+          <div class="small-muted">कुल सदस्य: <span id="totalMembers">0</span></div>
+        </div>
+
+        <div class="mb-3 d-flex gap-2">
+          <input id="search" class="form-control" placeholder="नाम वा कोड खोज्नुहोस्...">
+          <select id="filterActive" class="form-select" style="width:150px">
+            <option value="all">All</option>
+            <option value="active" selected>Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+          <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#memberModal" id="btnAddMember">नयाँ सदस्य</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm table-striped" id="membersTable">
+            <thead class="table-light">
+              <tr>
+                <th>कोड</th>
+                <th>नाम</th>
+                <th>फोन</th>
+                <th>ठेगाना</th>
+                <th class="text-end">ब्यालेन्स (रू)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card p-3">
+        <h5>सारांश</h5>
+        <div class="mb-2 small-muted">मासिक योगदान डिफल्ट: <strong id="monthlyAmountDisplay">100</strong> रू</div>
+        <div class="mb-2">कुल जम्मा: <strong id="totalCredit">0.00</strong> रू</div>
+        <div class="mb-2">कुल निकासी: <strong id="totalDebit">0.00</strong> रू</div>
+        <div class="mb-2">कुल ब्यालेन्स: <strong id="totalBalance">0.00</strong> रू</div>
+
+        <hr>
+        <label class="form-label">मासिक छनौट (Collect month)</label>
+        <input type="month" id="collectMonth" class="form-control mb-2" value="">
+        <div class="small-muted">यदि पहिले नै सो महिना कलेक्ट गरिएको छ भने उर्ल्टो दिनेछ।</div>
+
+        <hr>
+        <div>
+          <label class="form-label">Import CSV (members)</label>
+          <input type="file" id="importFile" class="form-control">
+        </div>
+      </div>
+
+      <div class="card p-3 mt-3">
+        <h6>Quick Actions</h6>
+        <div class="d-grid gap-2">
+          <button class="btn btn-outline-primary" id="btnReset">Reset Demo Data</button>
+          <button class="btn btn-outline-danger" id="btnClearStorage">Clear LocalStorage</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Member Modal -->
+  <div class="modal fade" id="memberModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <form id="memberForm">
+          <div class="modal-header">
+            <h5 class="modal-title" id="memberModalTitle">नयाँ सदस्य थप्नुहोस्</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="memberId">
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label">नाम</label>
+                <input id="memberName" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">फोन</label>
+                <input id="memberPhone" class="form-control">
+              </div>
+              <div class="col-12">
+                <label class="form-label">ठेगाना</label>
+                <input id="memberAddress" class="form-control">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">सदस्य कोड</label>
+                <input id="memberCode" class="form-control" readonly>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">स्थिति</label>
+                <select id="memberActive" class="form-select"><option value="true">Active</option><option value="false">Inactive</option></select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">शुरू ब्यालेन्स (रू)</label>
+                <input id="memberBalanceInit" class="form-control" value="0">
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transactions Modal -->
+  <div class="modal fade" id="txModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Member Transactions</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="txMemberTitle" class="mb-2"></div>
+          <div class="mb-3 d-flex gap-2">
+            <input type="number" id="txAmount" class="form-control" placeholder="रकम (रु)">
+            <select id="txType" class="form-select" style="width:150px">
+              <option value="contribution">contribution</option>
+              <option value="withdrawal">withdrawal</option>
+              <option value="adjustment">adjustment</option>
+            </select>
+            <input type="month" id="txMonth" class="form-control" style="width:160px">
+            <button class="btn btn-success" id="btnAddTx">Add Tx</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-sm" id="txTable">
+              <thead class="table-light"><tr><th>Date</th><th>Amount</th><th>Type</th><th>Month</th><th>Note</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// -------------------------
+// Simple client-only MIS using localStorage
+// Labels in Nepali; storage keys: sj_members, sj_txns, sj_settings
+// -------------------------
+
+const STORAGE_KEYS = { members: 'sj_members_v1', txns: 'sj_txns_v1', settings: 'sj_settings_v1' };
+let members = [];
+let txns = [];
+let settings = { monthlyAmount: 100 };
+
+// Helpers
+const qs = s => document.querySelector(s);
+const qsa = s => Array.from(document.querySelectorAll(s));
+
+function saveAll(){ localStorage.setItem(STORAGE_KEYS.members, JSON.stringify(members)); localStorage.setItem(STORAGE_KEYS.txns, JSON.stringify(txns)); localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings)); }
+function loadAll(){ members = JSON.parse(localStorage.getItem(STORAGE_KEYS.members) || 'null') || null; txns = JSON.parse(localStorage.getItem(STORAGE_KEYS.txns) || 'null') || null; settings = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || 'null') || settings; if(!members || !txns){ resetDemoData(); } }
+
+function generateCode(n){ return 'TOL' + String(n).padStart(3,'0'); }
+
+function resetDemoData(){
+  members = [];
+  for(let i=1;i<=25;i++){
+    members.push({ id:i, code:generateCode(i), name:`सदस्य ${i}`, phone:`98000${(10000+i).toString().slice(-6)}`, address:'इन्द्रनगर-07', active:true });
+  }
+  txns = [];
+  settings = { monthlyAmount:100 };
+  saveAll();
+  renderAll();
+}
+
+function clearStorage(){ localStorage.removeItem(STORAGE_KEYS.members); localStorage.removeItem(STORAGE_KEYS.txns); localStorage.removeItem(STORAGE_KEYS.settings); members=[]; txns=[]; settings={monthlyAmount:100}; renderAll(); }
+
+// Balances computed from txns + optional initial balance stored as a txn of type adjustment with note 'init'
+function computeBalances(){
+  const map = new Map();
+  members.forEach(m=>map.set(m.id,0));
+  for(const t of txns){ if(!map.has(t.member_id)) continue; map.set(t.member_id, (map.get(t.member_id) || 0) + Number(t.amount)); }
+  return map;
+}
+
+function renderAll(){
+  // members table
+  const tbody = qs('#membersTable tbody'); tbody.innerHTML='';
+  const balMap = computeBalances();
+  const search = qs('#search').value.trim().toLowerCase();
+  const filter = qs('#filterActive').value;
+  let visibleCount=0;
+  members.forEach(m=>{
+    if(filter==='active' && !m.active) return;
+    if(filter==='inactive' && m.active) return;
+    if(search && !`${m.name} ${m.code}`.toLowerCase().includes(search)) return;
+    visibleCount++;
+    const tr = document.createElement('tr');
+    const balance = balMap.get(m.id) || 0;
+    tr.innerHTML = `
+      <td class="nowrap">${m.code}</td>
+      <td>${m.name}</td>
+      <td>${m.phone || ''}</td>
+      <td>${m.address || ''}</td>
+      <td class="text-end">${Number(balance).toFixed(2)}</td>
+      <td class="nowrap">
+        <div class="btn-group">
+          <button class="btn btn-sm btn-outline-primary" onclick="openTx(${m.id})">Transactions</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="editMember(${m.id})">Edit</button>
+          <button class="btn btn-sm btn-outline-danger" onclick="toggleActive(${m.id})">${m.active? 'Deactivate' : 'Activate'}</button>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  qs('#totalMembers').textContent = members.length;
+
+  // summary
+  const totalCredit = txns.filter(t=>Number(t.amount)>0).reduce((s,t)=>s+Number(t.amount),0);
+  const totalDebit = txns.filter(t=>Number(t.amount)<0).reduce((s,t)=>s+Number(t.amount),0);
+  const totalBalance = Array.from(computeBalances().values()).reduce((s,v)=>s+v,0);
+  qs('#totalCredit').textContent = Number(totalCredit).toFixed(2);
+  qs('#totalDebit').textContent = Number(Math.abs(totalDebit)).toFixed(2);
+  qs('#totalBalance').textContent = Number(totalBalance).toFixed(2);
+  qs('#monthlyAmountDisplay').textContent = settings.monthlyAmount;
+}
+
+// Member functions
+function nextMemberId(){ return members.length ? Math.max(...members.map(m=>m.id))+1 : 1; }
+
+function addOrUpdateMember(e){
+  e && e.preventDefault();
+  const id = Number(qs('#memberId').value || 0);
+  const name = qs('#memberName').value.trim();
+  if(!name) return alert('नाम हाल्नुहोस्');
+  const phone = qs('#memberPhone').value.trim();
+  const address = qs('#memberAddress').value.trim();
+  const active = qs('#memberActive').value === 'true';
+  const initBal = Number(qs('#memberBalanceInit').value) || 0;
+  if(id){
+    const m = members.find(x=>x.id===id);
+    m.name=name; m.phone=phone; m.address=address; m.active=active;
+    // if user changed initial bal, push an adjustment
+    if(initBal !==0){ txns.push({ id:Date.now()+Math.random(), member_id:id, date:new Date().toISOString(), amount:initBal, type:'adjustment', month_year:'', note:'initial balance' }); }
+  } else {
+    const nid = nextMemberId();
+    const code = generateCode(nid);
+    members.push({ id:nid, code, name, phone, address, active });
+    if(initBal !==0){ txns.push({ id:Date.now()+Math.random(), member_id:nid, date:new Date().toISOString(), amount:initBal, type:'adjustment', month_year:'', note:'initial balance' }); }
+  }
+  saveAll();
+  renderAll();
+  var myModalEl = document.getElementById('memberModal'); var modal = bootstrap.Modal.getInstance(myModalEl); modal.hide();
+}
+
+function editMember(id){
+  const m = members.find(x=>x.id===id); if(!m) return;
+  qs('#memberId').value = m.id; qs('#memberName').value = m.name; qs('#memberPhone').value = m.phone; qs('#memberAddress').value = m.address; qs('#memberCode').value = m.code; qs('#memberActive').value = m.active; qs('#memberBalanceInit').value = 0;
+  qs('#memberModalTitle').textContent = 'Edit Member';
+  var myModal = new bootstrap.Modal(document.getElementById('memberModal')); myModal.show();
+}
+
+function toggleActive(id){ const m = members.find(x=>x.id===id); if(!m) return; m.active = !m.active; saveAll(); renderAll(); }
+
+// Transactions
+function openTx(member_id){
+  const m = members.find(x=>x.id===member_id); if(!m) return;
+  qs('#txMemberTitle').textContent = `${m.code} - ${m.name}`;
+  qs('#txAmount').value = settings.monthlyAmount;
+  const monthInput = qs('#txMonth'); monthInput.value = (new Date()).toISOString().slice(0,7);
+  qs('#btnAddTx').onclick = () => addTx(member_id);
+  renderTxTable(member_id);
+  var modal = new bootstrap.Modal(document.getElementById('txModal')); modal.show();
+}
+
+function renderTxTable(member_id){
+  const tbody = qs('#txTable tbody'); tbody.innerHTML='';
+  const list = txns.filter(t=>t.member_id===member_id).sort((a,b)=> new Date(b.date)-new Date(a.date));
+  list.forEach(t=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${new Date(t.date).toLocaleString()}</td><td>${Number(t.amount).toFixed(2)}</td><td>${t.type}</td><td>${t.month_year || ''}</td><td>${t.note||''}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function addTx(member_id){
+  const amt = Number(qs('#txAmount').value)||0; const type = qs('#txType').value; const month = qs('#txMonth').value || '';
+  let signedAmt = amt;
+  if(type === 'withdrawal') signedAmt = -Math.abs(amt);
+  if(type === 'contribution') signedAmt = Math.abs(amt);
+  // idempotency: prevent duplicate contribution for same member for same month when type contribution
+  if(type==='contribution' && month){
+    const exists = txns.some(t=>t.member_id===member_id && t.type==='contribution' && t.month_year===month);
+    if(exists) return alert('यो सदस्यका लागि सो महिना पहिले नै contribution गरिएको छ।');
+  }
+  txns.push({ id:Date.now()+Math.random(), member_id, date:new Date().toISOString(), amount:signedAmt, type, month_year:month, note: (type==='contribution'? `Monthly contribution ${month}` : '') });
+  saveAll(); renderAll(); renderTxTable(member_id);
+}
+
+// Collect monthly for all ACTIVE members
+function collectMonthly(){
+  const month = qs('#collectMonth').value || (new Date()).toISOString().slice(0,7);
+  if(!confirm(`सुनिश्चित गर्नुहोस्: सबै सक्रिय सदस्यहरुका लागि ${month} को मासिक ${settings.monthlyAmount} जम्मा गर्न?`)) return;
+  // check any duplicate
+  const already = txns.filter(t=>t.type==='contribution' && t.month_year===month).map(t=>t.member_id);
+  const actives = members.filter(m=>m.active).map(m=>m.id);
+  const toCollect = actives.filter(id=>!already.includes(id));
+  toCollect.forEach(id=>{ txns.push({ id:Date.now()+Math.random(), member_id:id, date:new Date().toISOString(), amount: Number(settings.monthlyAmount), type:'contribution', month_year:month, note:`Monthly contribution ${month}` }); });
+  saveAll(); renderAll(); alert(`Collected for ${toCollect.length} members. (Skipped ${actives.length - toCollect.length} already-collected)`);
+}
+
+// CSV Export/Import
+function exportCSV(){
+  // export members and transactions into zip-like single CSV blob (two sections)
+  let csv = 'members\n';
+  csv += 'id,code,name,phone,address,active\n';
+  members.forEach(m=>{ csv += `${m.id},"${m.code}","${m.name}","${m.phone}","${m.address}",${m.active}\n`; });
+  csv += '\ntransactions\n';
+  csv += 'id,member_id,date,amount,type,month_year,note\n';
+  txns.forEach(t=>{ csv += `${t.id},${t.member_id},"${t.date}",${t.amount},${t.type},${t.month_year},"${t.note||''}"\n`; });
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'sujarn_tol_export.csv'; a.click(); URL.revokeObjectURL(url);
+}
+
+function importMembersFile(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    // simple CSV parse: expect header with code,name,phone,address
+    const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(l=>l);
+    // determine if it's members-only (first line contains 'member_code') or plain csv
+    const header = lines[0].toLowerCase();
+    if(header.includes('member_code') || header.includes('code')){
+      const rows = lines.slice(1);
+      rows.forEach((r,i)=>{
+        const parts = r.split(',');
+        // try to support both quoted/unquoted
+        const code = parts[0].replace(/"/g,'').trim();
+        const name = (parts[1]||'').replace(/"/g,'').trim();
+        const phone = (parts[2]||'').replace(/"/g,'').trim();
+        const address = (parts[3]||'').replace(/"/g,'').trim();
+        const nid = nextMemberId();
+        members.push({ id:nid, code: code || generateCode(nid), name: name || `Member ${nid}`, phone, address, active:true });
+      });
+      saveAll(); renderAll(); alert('Import पूरा भयो');
+    } else {
+      alert('CSV फर्म्याट अनपेक्षित छ। कृपया member_code,name,phone,address फर्म्याट प्रयोग गर्नुहोस्।');
+    }
+  };
+  reader.readAsText(file,'utf-8');
+}
+
+// UI events
+qs('#memberForm').addEventListener('submit', addOrUpdateMember);
+qs('#btnAddMember').addEventListener('click', ()=>{ qs('#memberForm').reset(); qs('#memberId').value=''; qs('#memberCode').value='(auto)'; qs('#memberModalTitle').textContent='नयाँ सदस्य थप्नुहोस्'; });
+qs('#btnCollect').addEventListener('click', collectMonthly);
+qs('#btnExport').addEventListener('click', exportCSV);
+qs('#btnReset').addEventListener('click', ()=>{ if(confirm('Demo data reset गर्न मन छ? सबै local data reset हुनेछ।')) resetDemoData(); });
+qs('#btnClearStorage').addEventListener('click', ()=>{ if(confirm('LocalStorage clear गर्ने?')) clearStorage(); });
+qs('#search').addEventListener('input', renderAll);
+qs('#filterActive').addEventListener('change', renderAll);
+qs('#btnImportToggle').addEventListener('click', ()=>{ qs('#importFile').scrollIntoView({behavior:'smooth'}); });
+qs('#importFile').addEventListener('change', (e)=>{ const f = e.target.files[0]; if(f) importMembersFile(f); });
+qs('#collectMonth').value = new Date().toISOString().slice(0,7);
+
+// initialization
+loadAll(); renderAll();
+
+</script>
+</body>
+</html>
